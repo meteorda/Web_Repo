@@ -52,7 +52,8 @@ export function applySnowShader(mat, options = {}) {
   if (!mat || trackedMats.has(mat)) return mat;
   if (mat.transparent && (mat.opacity ?? 1) < 0.95) return mat;
   if (mat.depthWrite === false) return mat;
-  if ((mat.emissiveIntensity ?? 0) > 0.35) return mat;
+  const hasBrightEmissive = mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0.15 && (mat.emissiveIntensity ?? 1) > 0.35;
+  if (hasBrightEmissive) return mat;
 
   const {
     clearMap = false,
