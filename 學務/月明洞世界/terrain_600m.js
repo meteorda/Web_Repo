@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applySnowShader, setGlobalSnowMix } from './snow_fx.js?v=3';
+import { applySnowShader, setGlobalSnowMix } from './snow_fx.js?v=4';
 
 function getTypedView(binBuf, gltf, accessorIndex) {
   const acc = gltf.accessors[accessorIndex];
@@ -152,7 +152,7 @@ export function createWolmyeongdongTerrain600m(opts = {}) {
             });
           }
 
-          applySnowShader(mat, { snowTint: 0xe2eef8, snowEmissive: 0xeaf2fb, snowEmissiveI: 0.62 });
+          applySnowShader(mat, { clearMap: true, snowTint: 0xeef5fc, snowEmissive: 0xcbe0f5, snowEmissiveI: 0.20 });
           const m = new THREE.Mesh(geo, mat);
           m.userData.isTerrainSurface = true;
           m.castShadow = true;

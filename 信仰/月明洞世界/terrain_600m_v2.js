@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applySnowShader, setGlobalSnowMix } from './snow_fx.js?v=3';
+import { applySnowShader, setGlobalSnowMix } from './snow_fx.js?v=4';
 
 function getTypedView(binBuf, gltf, accessorIndex) {
   const acc = gltf.accessors[accessorIndex];
@@ -223,7 +223,7 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
 
       // 三層松針雲團（底平頂圓松樹輪廓；雪景自動混入霜雪色）
       const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, flatShading: true });
-      applySnowShader(crownMat, { snowTint: 0xeaf4fc, snowEmissive: 0xdbeafe, snowEmissiveI: 0.68 });
+      applySnowShader(crownMat, { snowTint: 0xeaf4fc, snowEmissive: 0xdbeafe, snowEmissiveI: 0.88 });
       const cLowGeo = createOrganicIco(0.40, 1, 11, [1.26, 0.44, 1.18], 0.22, true);
       cLowGeo.translate(-0.07, 0.76, 0.05);
       const cMidGeo = createOrganicIco(0.34, 1, 22, [1.18, 0.46, 1.12], 0.22, true);
@@ -860,7 +860,7 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
               metalness: 0.05,
             });
           }
-          applySnowShader(mat, { snowTint: 0xe2eef8, snowEmissive: 0xeaf2fb, snowEmissiveI: 0.65 });
+          applySnowShader(mat, { clearMap: true, snowTint: 0xeef5fc, snowEmissive: 0xcbe0f5, snowEmissiveI: 0.20 });
           const m = new THREE.Mesh(geo, mat);
           m.userData.isTerrainSurface = true;
           m.castShadow = true;
