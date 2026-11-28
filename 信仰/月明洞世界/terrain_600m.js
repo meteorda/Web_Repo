@@ -152,7 +152,7 @@ export function createWolmyeongdongTerrain600m(opts = {}) {
             });
           }
 
-          applySnowShader(mat, { strength: 0.85, threshold: 0.48 });
+          applySnowShader(mat, { snowTint: 0xe2eef8, snowEmissive: 0xeaf2fb, snowEmissiveI: 0.62 });
           const m = new THREE.Mesh(geo, mat);
           m.userData.isTerrainSurface = true;
           m.castShadow = true;

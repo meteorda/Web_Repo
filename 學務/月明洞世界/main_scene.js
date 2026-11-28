@@ -151,7 +151,7 @@ export function createMasterScene(initialState = {}) {
             m.userData.isBuildingSurface = true;
           }
         });
-        applySnowToGroup(obj.group, { strength: 0.86, threshold: 0.54 });
+        applySnowToGroup(obj.group, { snowEmissive: 0xdbeafe, snowEmissiveI: 0.24 });
         landmarkObjs.set(id, obj);
 
         const ring = createLandmarkGlowRing((cfg.ringR || 1.6) * 0.75);
