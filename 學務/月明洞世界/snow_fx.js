@@ -3,14 +3,30 @@ import * as THREE from 'three';
 export const snowGlobalUniform = { value: 0.0 };
 const trackedMats = new Map();
 
+// 建立 2x2 純白積雪貼圖，直接替換 mat.map（不需重編著色器，100% 相容 three-lite.js）
+let _snowTex = null;
+function getSnowWhiteTex() {
+  if (_snowTex) return _snowTex;
+  const c = document.createElement('canvas');
+  c.width = 2; c.height = 2;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#edf4fb';
+  ctx.fillRect(0, 0, 2, 2);
+  _snowTex = new THREE.Texture(c);
+  _snowTex.colorSpace = THREE.SRGBColorSpace;
+  _snowTex.needsUpdate = true;
+  return _snowTex;
+}
+
 export function setGlobalSnowMix(isSnow) {
   const v = isSnow ? 1.0 : 0.0;
   snowGlobalUniform.value = v;
+  const snowTex = isSnow ? getSnowWhiteTex() : null;
   for (const [mat, cfg] of trackedMats.entries()) {
     if (isSnow) {
-      if (cfg.clearMap && mat.map) {
+      if (cfg.clearMap && mat.map && mat.map !== snowTex) {
         cfg.origMap = mat.map;
-        mat.map = null;
+        mat.map = snowTex;
         mat.needsUpdate = true;
       }
       if (mat.color && cfg.snowTint !== null) mat.color.setHex(cfg.snowTint);
@@ -58,7 +74,7 @@ export function applySnowShader(mat, options = {}) {
 
   if (snowGlobalUniform.value > 0.5) {
     if (clearMap && mat.map) {
-      mat.map = null;
+      mat.map = getSnowWhiteTex();
       mat.needsUpdate = true;
     }
     if (mat.color && snowTint !== null) mat.color.setHex(snowTint);
