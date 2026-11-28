@@ -708,40 +708,34 @@
       snow: { sky: '#cfe2f3', fog: '#cfe2f3', sunColor: '#f8fafc', sunI: 1.9, hemiI: 1.25, night: 0, snow: true },
     };
 
-    // ── 輕量 GPU 3D 飄雪粒子系統（單一 Draw Call，跟隨視角循環）──
-    const SNOW_COUNT = 1600;
-    const snowGeo = new THREE.BufferGeometry();
+    // ── 輕量 GPU 3D 飄雪粒子系統（InstancedMesh 單一 Draw Call，跟隨視角循環）──
+    const SNOW_COUNT = 1200;
+    const snowGeo = new THREE.OctahedronGeometry(0.055, 0);
+    const snowMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+    });
+    const snowParticles = new THREE.InstancedMesh(snowGeo, snowMat, SNOW_COUNT);
     const snowPos = new Float32Array(SNOW_COUNT * 3);
     const snowSpeeds = new Float32Array(SNOW_COUNT);
     const snowPhases = new Float32Array(SNOW_COUNT);
+    const snowScales = new Float32Array(SNOW_COUNT);
+    const snowDummy = new THREE.Object3D();
     for (let i = 0; i < SNOW_COUNT; i++) {
       snowPos[i * 3] = (Math.random() - 0.5) * 44;
       snowPos[i * 3 + 1] = Math.random() * 22;
       snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
       snowSpeeds[i] = 1.3 + Math.random() * 1.4;
       snowPhases[i] = Math.random() * Math.PI * 2;
+      snowScales[i] = 0.65 + Math.random() * 0.9;
+      snowDummy.position.set(snowPos[i * 3], snowPos[i * 3 + 1], snowPos[i * 3 + 2]);
+      snowDummy.scale.setScalar(snowScales[i]);
+      snowDummy.updateMatrix();
+      snowParticles.setMatrixAt(i, snowDummy.matrix);
     }
-    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-    const snowTexCanvas = document.createElement('canvas');
-    snowTexCanvas.width = 32; snowTexCanvas.height = 32;
-    const sCtx = snowTexCanvas.getContext('2d');
-    const sGrad = sCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
-    sGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
-    sGrad.addColorStop(0.55, 'rgba(241,248,255,0.65)');
-    sGrad.addColorStop(1, 'rgba(255,255,255,0)');
-    sCtx.fillStyle = sGrad;
-    sCtx.fillRect(0, 0, 32, 32);
-    const snowTex = new THREE.Texture(snowTexCanvas);
-    snowTex.needsUpdate = true;
-    const snowMat = new THREE.PointsMaterial({
-      map: snowTex,
-      size: 0.28,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-    const snowParticles = new THREE.Points(snowGeo, snowMat);
+    snowParticles.instanceMatrix.needsUpdate = true;
     snowParticles.visible = false;
     snowParticles.frustumCulled = false;
     scene.add(snowParticles);
@@ -2536,21 +2530,23 @@
         const cx = controls.target.x;
         const cy = controls.target.y;
         const cz = controls.target.z;
-        const attr = snowParticles.geometry.attributes.position;
-        const arr = attr.array;
         for (let i = 0; i < SNOW_COUNT; i++) {
           const idx = i * 3;
-          arr[idx] += Math.sin(tSec * 1.1 + snowPhases[i]) * 0.45 * dt;
-          arr[idx + 1] -= snowSpeeds[i] * dt;
-          arr[idx + 2] += Math.cos(tSec * 0.9 + snowPhases[i]) * 0.35 * dt;
-          if (arr[idx + 1] < cy - 5) arr[idx + 1] = cy + 16;
-          if (arr[idx + 1] > cy + 18) arr[idx + 1] = cy - 4;
-          if (arr[idx] < cx - 22) arr[idx] += 44;
-          else if (arr[idx] > cx + 22) arr[idx] -= 44;
-          if (arr[idx + 2] < cz - 22) arr[idx + 2] += 44;
-          else if (arr[idx + 2] > cz + 22) arr[idx + 2] -= 44;
+          snowPos[idx] += Math.sin(tSec * 1.1 + snowPhases[i]) * 0.45 * dt;
+          snowPos[idx + 1] -= snowSpeeds[i] * dt;
+          snowPos[idx + 2] += Math.cos(tSec * 0.9 + snowPhases[i]) * 0.35 * dt;
+          if (snowPos[idx + 1] < cy - 5) snowPos[idx + 1] = cy + 16;
+          if (snowPos[idx + 1] > cy + 18) snowPos[idx + 1] = cy - 4;
+          if (snowPos[idx] < cx - 22) snowPos[idx] += 44;
+          else if (snowPos[idx] > cx + 22) snowPos[idx] -= 44;
+          if (snowPos[idx + 2] < cz - 22) snowPos[idx + 2] += 44;
+          else if (snowPos[idx + 2] > cz + 22) snowPos[idx + 2] -= 44;
+          snowDummy.position.set(snowPos[idx], snowPos[idx + 1], snowPos[idx + 2]);
+          snowDummy.scale.setScalar(snowScales[i]);
+          snowDummy.updateMatrix();
+          snowParticles.setMatrixAt(i, snowDummy.matrix);
         }
-        attr.needsUpdate = true;
+        snowParticles.instanceMatrix.needsUpdate = true;
       }
       if (!walkMode) controls.update();
       renderer.render(scene, camera);
