@@ -63,8 +63,8 @@ export function applySnowShader(mat, options = {}) {
         varying vec3 vSnowWorldNormal;`
       )
       .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
+        '#include <map_fragment>',
+        `#include <map_fragment>
         if (uSnowMix > 0.001) {
           float snowUp = smoothstep(uSnowThreshold - 0.18, uSnowThreshold + 0.18, normalize(vSnowWorldNormal).y);
           diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor, snowUp * uSnowStrength * uSnowMix);

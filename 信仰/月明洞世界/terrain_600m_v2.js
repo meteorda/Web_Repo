@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applySnowShader, setGlobalSnowMix } from './snow_fx.js';
+import { applySnowShader, setGlobalSnowMix } from './snow_fx.js?v=2';
 
 function getTypedView(binBuf, gltf, accessorIndex) {
   const acc = gltf.accessors[accessorIndex];

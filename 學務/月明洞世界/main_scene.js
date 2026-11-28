@@ -14,7 +14,7 @@ import { createPrayerMountain } from './prayer_mountain.js?v=7';
 import { createWhiteSuitGentleman } from './gentleman.js?v=10';
 import { createWolmyeongdongTerrain600m, TERRAIN_TEXTURES } from './terrain_600m.js?v=9';
 import { createWolmyeongdongTerrainV2, TERRAIN_V2_TEXTURES } from './terrain_600m_v2.js?v=21';
-import { applySnowToGroup, setGlobalSnowMix } from './snow_fx.js';
+import { applySnowToGroup, setGlobalSnowMix } from './snow_fx.js?v=2';
 
 export const BASE_MAPS = [
   { id: 'v1', label: '🗺️ 1 版｜實景／薩爾達貼圖沙盤', textures: TERRAIN_TEXTURES },
