@@ -12,8 +12,9 @@ import { createStarPeakPavilion } from './star_peak_pavilion.js?v=2';
 import { createBirthMemorial } from './birth_memorial.js';
 import { createPrayerMountain } from './prayer_mountain.js?v=7';
 import { createWhiteSuitGentleman } from './gentleman.js?v=10';
-import { createWolmyeongdongTerrain600m, TERRAIN_TEXTURES } from './terrain_600m.js?v=8';
-import { createWolmyeongdongTerrainV2, TERRAIN_V2_TEXTURES } from './terrain_600m_v2.js?v=20';
+import { createWolmyeongdongTerrain600m, TERRAIN_TEXTURES } from './terrain_600m.js?v=9';
+import { createWolmyeongdongTerrainV2, TERRAIN_V2_TEXTURES } from './terrain_600m_v2.js?v=21';
+import { applySnowToGroup, setGlobalSnowMix } from './snow_fx.js';
 
 export const BASE_MAPS = [
   { id: 'v1', label: '🗺️ 1 版｜實景／薩爾達貼圖沙盤', textures: TERRAIN_TEXTURES },
@@ -126,6 +127,7 @@ export function createMasterScene(initialState = {}) {
     baseObj = baseId === 'v1'
       ? createWolmyeongdongTerrain600m({ defaultStyle: 'zelda' })
       : createWolmyeongdongTerrainV2({ withMiniPavilion: false, clearZones });
+    if (baseObj?.setSnowMode) baseObj.setSnowMode(lastSnow);
     group.add(baseObj.group);
 
     // 同步確保版本 1 與版本 2 的所有建物座標完全一致
@@ -149,6 +151,7 @@ export function createMasterScene(initialState = {}) {
             m.userData.isBuildingSurface = true;
           }
         });
+        applySnowToGroup(obj.group, { strength: 0.86, threshold: 0.54 });
         landmarkObjs.set(id, obj);
 
         const ring = createLandmarkGlowRing((cfg.ringR || 1.6) * 0.75);
@@ -577,10 +580,12 @@ export function createMasterScene(initialState = {}) {
       }
     },
     setSnowMode(val) {
-      lastSnow = val;
+      lastSnow = Boolean(val);
+      setGlobalSnowMix(lastSnow);
+      if (baseObj?.setSnowMode) baseObj.setSnowMode(lastSnow);
       for (const id of visibleSet) {
         const obj = landmarkObjs.get(id);
-        if (obj?.setSnowMode) obj.setSnowMode(val);
+        if (obj?.setSnowMode) obj.setSnowMode(lastSnow);
       }
     },
     update(dt, elapsed) {

@@ -354,7 +354,7 @@
     import { createWhiteSuitGentleman } from './gentleman.js?v=9';
     import { createWolmyeongdongTerrain600m, TERRAIN_TEXTURES } from './terrain_600m.js?v=5';
     import { createWolmyeongdongTerrainV2, TERRAIN_V2_TEXTURES } from './terrain_600m_v2.js?v=17';
-    import { createMasterScene, BASE_MAPS, LANDMARK_DEFS } from './main_scene.js?v=80';
+    import { createMasterScene, BASE_MAPS, LANDMARK_DEFS } from './main_scene.js?v=81';
 
     const masterState = {
       baseMapId: 'v2',
@@ -393,7 +393,7 @@
         id: 'terrain600m_v2',
         label: '🗡️ 月明洞 2 版｜薩爾達 3D 世界',
         create: () => createWolmyeongdongTerrainV2(),
-        supportsSnow: false,
+        supportsSnow: true,
         supportsPick: true,
         textures: TERRAIN_V2_TEXTURES,
         minDist: 1.0, maxDist: 105,
@@ -408,7 +408,7 @@
         id: 'terrain600m',
         label: '🗺️ 月明洞 1 版｜實景地形',
         create: () => createWolmyeongdongTerrain600m(),
-        supportsSnow: false,
+        supportsSnow: true,
         supportsPick: true,
         textures: TERRAIN_TEXTURES,
         minDist: 10, maxDist: 105,
@@ -705,8 +705,45 @@
       day: { sky: '#cce6f4', fog: '#cce6f4', sunColor: '#fff2dc', sunI: 2.2, hemiI: 1.15, night: 0, snow: false },
       dusk: { sky: '#f2b88d', fog: '#eab08a', sunColor: '#ff9659', sunI: 1.9, hemiI: 0.9, night: 0.4, snow: false },
       night: { sky: '#0f172a', fog: '#111d36', sunColor: '#7a98d6', sunI: 0.65, hemiI: 0.45, night: 1.0, snow: false },
-      snow: { sky: '#dce7f0', fog: '#dce7f0', sunColor: '#ffffff', sunI: 2.0, hemiI: 1.3, night: 0, snow: true },
+      snow: { sky: '#cfe2f3', fog: '#cfe2f3', sunColor: '#f8fafc', sunI: 1.9, hemiI: 1.25, night: 0, snow: true },
     };
+
+    // ── 輕量 GPU 3D 飄雪粒子系統（單一 Draw Call，跟隨視角循環）──
+    const SNOW_COUNT = 1600;
+    const snowGeo = new THREE.BufferGeometry();
+    const snowPos = new Float32Array(SNOW_COUNT * 3);
+    const snowSpeeds = new Float32Array(SNOW_COUNT);
+    const snowPhases = new Float32Array(SNOW_COUNT);
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 44;
+      snowPos[i * 3 + 1] = Math.random() * 22;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+      snowSpeeds[i] = 1.3 + Math.random() * 1.4;
+      snowPhases[i] = Math.random() * Math.PI * 2;
+    }
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowTexCanvas = document.createElement('canvas');
+    snowTexCanvas.width = 32; snowTexCanvas.height = 32;
+    const sCtx = snowTexCanvas.getContext('2d');
+    const sGrad = sCtx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    sGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    sGrad.addColorStop(0.55, 'rgba(241,248,255,0.65)');
+    sGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 32, 32);
+    const snowTex = new THREE.CanvasTexture(snowTexCanvas);
+    const snowMat = new THREE.PointsMaterial({
+      map: snowTex,
+      size: 0.28,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    const snowParticles = new THREE.Points(snowGeo, snowMat);
+    snowParticles.visible = false;
+    snowParticles.frustumCulled = false;
+    scene.add(snowParticles);
 
     let activeModelObj = null;
     let activeModelDef = null;
@@ -1467,6 +1504,7 @@
       hemi.intensity = p.hemiI;
       if (activeModelObj?.setNightGlow) activeModelObj.setNightGlow(p.night);
       if (activeModelObj?.setSnowMode) activeModelObj.setSnowMode(p.snow);
+      snowParticles.visible = Boolean(p.snow);
     }
 
     function renderHudForModel(def) {
@@ -2492,6 +2530,27 @@
       updateExplorer(dt, now / 1000);
       applyGameCamera(dt);
       if (activeModelObj?.update) activeModelObj.update(dt, now / 1000);
+      if (snowParticles.visible) {
+        const tSec = now / 1000;
+        const cx = controls.target.x;
+        const cy = controls.target.y;
+        const cz = controls.target.z;
+        const attr = snowParticles.geometry.attributes.position;
+        const arr = attr.array;
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          const idx = i * 3;
+          arr[idx] += Math.sin(tSec * 1.1 + snowPhases[i]) * 0.45 * dt;
+          arr[idx + 1] -= snowSpeeds[i] * dt;
+          arr[idx + 2] += Math.cos(tSec * 0.9 + snowPhases[i]) * 0.35 * dt;
+          if (arr[idx + 1] < cy - 5) arr[idx + 1] = cy + 16;
+          if (arr[idx + 1] > cy + 18) arr[idx + 1] = cy - 4;
+          if (arr[idx] < cx - 22) arr[idx] += 44;
+          else if (arr[idx] > cx + 22) arr[idx] -= 44;
+          if (arr[idx + 2] < cz - 22) arr[idx + 2] += 44;
+          else if (arr[idx + 2] > cz + 22) arr[idx + 2] -= 44;
+        }
+        attr.needsUpdate = true;
+      }
       if (!walkMode) controls.update();
       renderer.render(scene, camera);
     }

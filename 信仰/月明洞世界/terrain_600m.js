@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applySnowShader, setGlobalSnowMix } from './snow_fx.js';
 
 function getTypedView(binBuf, gltf, accessorIndex) {
   const acc = gltf.accessors[accessorIndex];
@@ -151,6 +152,7 @@ export function createWolmyeongdongTerrain600m(opts = {}) {
             });
           }
 
+          applySnowShader(mat, { strength: 0.85, threshold: 0.48 });
           const m = new THREE.Mesh(geo, mat);
           m.userData.isTerrainSurface = true;
           m.castShadow = true;
@@ -170,6 +172,9 @@ export function createWolmyeongdongTerrain600m(opts = {}) {
   return {
     group,
     update(t) {},
+    setSnowMode(val) {
+      setGlobalSnowMix(Boolean(val));
+    },
     setTextureStyle(styleId) {
       pendingStyleId = styleId;
       const found = TERRAIN_TEXTURES.find((s) => s.id === styleId);

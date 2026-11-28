@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applySnowShader, setGlobalSnowMix } from './snow_fx.js';
 
 function getTypedView(binBuf, gltf, accessorIndex) {
   const acc = gltf.accessors[accessorIndex];
@@ -118,6 +119,7 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
   let topMaterial = null;
   const textureCache = new Map();
   let lakeMesh = null;
+  const snowState = { active: false, grassInst: null, stemInst: null, bloomInst: null, waterMat: null };
   const mistLayers = [];
   let petalsInst = null;
   const petalBase = [];
@@ -219,8 +221,9 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
       branchGeo.translate(0.10, 0.64, 0.03);
       const branchInst = new THREE.InstancedMesh(branchGeo, trunkMat, trees.length);
 
-      // 三層松針雲團（底平頂圓松樹輪廓）
+      // 三層松針雲團（底平頂圓松樹輪廓；雪景自動混入霜雪色）
       const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, flatShading: true });
+      applySnowShader(crownMat, { strength: 0.86, threshold: 0.12, snowColor: 0xeef6fc });
       const cLowGeo = createOrganicIco(0.40, 1, 11, [1.26, 0.44, 1.18], 0.22, true);
       cLowGeo.translate(-0.07, 0.76, 0.05);
       const cMidGeo = createOrganicIco(0.34, 1, 22, [1.18, 0.46, 1.12], 0.22, true);
@@ -320,6 +323,8 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
       const bladeMat = new THREE.MeshStandardMaterial({ roughness: 0.82, flatShading: true });
       // 每叢草由 2 支交叉微傾葉片組成，看起來蓬鬆自然
       const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, blades.length * 2);
+      snowState.grassInst = grassInst;
+      grassInst.visible = !snowState.active;
       for (let i = 0; i < blades.length; i++) {
         const [x, y, z, s] = blades[i];
         for (let b = 0; b < 2; b++) {
@@ -354,6 +359,10 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
         flatShading: true,
       });
       const bloomInst = new THREE.InstancedMesh(bloomGeo, bloomMat, flowers.length);
+      snowState.stemInst = stemInst;
+      snowState.bloomInst = bloomInst;
+      stemInst.visible = !snowState.active;
+      bloomInst.visible = !snowState.active;
 
       for (let i = 0; i < flowers.length; i++) {
         const [x, y, z, s] = flowers[i];
@@ -379,14 +388,15 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
       waterGeo.rotateX(-Math.PI / 2);
       waterGeo.scale(0.88, 1.0, 1.15);
       const waterMat = new THREE.MeshStandardMaterial({
-        color: 0x1bb8a6,
-        emissive: 0x0a4a46,
+        color: snowState.active ? 0x9ec5dc : 0x1bb8a6,
+        emissive: snowState.active ? 0x1e3a5f : 0x0a4a46,
         emissiveIntensity: 0.35,
-        roughness: 0.16,
+        roughness: snowState.active ? 0.08 : 0.16,
         metalness: 0.28,
         transparent: true,
         opacity: 0.88,
       });
+      snowState.waterMat = waterMat;
       lakeMesh = new THREE.Mesh(waterGeo, waterMat);
       lakeMesh.position.set(x, y + 0.08, z);
       lakeMesh.receiveShadow = true;
@@ -850,6 +860,7 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
               metalness: 0.05,
             });
           }
+          applySnowShader(mat, { strength: 0.88, threshold: 0.46 });
           const m = new THREE.Mesh(geo, mat);
           m.userData.isTerrainSurface = true;
           m.castShadow = true;
@@ -868,6 +879,18 @@ export function createWolmyeongdongTerrainV2(opts = {}) {
   const pDummy = new THREE.Object3D();
   return {
     group,
+    setSnowMode(val) {
+      snowState.active = Boolean(val);
+      setGlobalSnowMix(snowState.active);
+      if (snowState.grassInst) snowState.grassInst.visible = !snowState.active;
+      if (snowState.stemInst) snowState.stemInst.visible = !snowState.active;
+      if (snowState.bloomInst) snowState.bloomInst.visible = !snowState.active;
+      if (snowState.waterMat) {
+        snowState.waterMat.color.setHex(snowState.active ? 0x9ec5dc : 0x1bb8a6);
+        snowState.waterMat.emissive.setHex(snowState.active ? 0x1e3a5f : 0x0a4a46);
+        snowState.waterMat.roughness = snowState.active ? 0.08 : 0.16;
+      }
+    },
     setTextureStyle(styleId) {
       const found = TERRAIN_V2_TEXTURES.find((s) => s.id === styleId);
       if (found) applyTextureUrl(found.url);
