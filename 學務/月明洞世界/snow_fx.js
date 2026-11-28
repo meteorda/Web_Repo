@@ -2,9 +2,16 @@ import * as THREE from 'three';
 
 // 全域共用雪景混合係數 (0 = 一般季節, 1 = 冬季雪景)
 export const snowGlobalUniform = { value: 0.0 };
+const compiledShaders = new Set();
 
 export function setGlobalSnowMix(isSnow) {
-  snowGlobalUniform.value = isSnow ? 1.0 : 0.0;
+  const v = isSnow ? 1.0 : 0.0;
+  snowGlobalUniform.value = v;
+  for (const s of compiledShaders) {
+    if (s?.uniforms?.uSnowMix) {
+      s.uniforms.uSnowMix.value = v;
+    }
+  }
 }
 
 /**
@@ -31,7 +38,8 @@ export function applySnowShader(mat, options = {}) {
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevOnBeforeCompile) prevOnBeforeCompile(shader, renderer);
 
-    shader.uniforms.uSnowMix = snowGlobalUniform;
+    compiledShaders.add(shader);
+    shader.uniforms.uSnowMix = { value: snowGlobalUniform.value };
     shader.uniforms.uSnowStrength = { value: strength };
     shader.uniforms.uSnowThreshold = { value: threshold };
     shader.uniforms.uSnowColor = { value: col };
