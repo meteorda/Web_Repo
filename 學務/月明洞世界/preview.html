@@ -731,7 +731,8 @@
     sGrad.addColorStop(1, 'rgba(255,255,255,0)');
     sCtx.fillStyle = sGrad;
     sCtx.fillRect(0, 0, 32, 32);
-    const snowTex = new THREE.CanvasTexture(snowTexCanvas);
+    const snowTex = new THREE.Texture(snowTexCanvas);
+    snowTex.needsUpdate = true;
     const snowMat = new THREE.PointsMaterial({
       map: snowTex,
       size: 0.28,
